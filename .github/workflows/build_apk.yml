@@ -20,12 +20,15 @@ jobs:
           java-version: '17'
       - name: Install Capacitor & Build Android
         run: |
+          mkdir -p www
+          cp -r *.html features games databases www/ 2>/dev/null || true
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "AdGamePlatform" "com.egypt.adgame" --web-dir=.
+          npx cap init "AdGamePlatform" "com.egypt.adgame" --web-dir=www
           npx cap add android
           npx cap sync android
           cd android && chmod +x gradlew && ./gradlew assembleDebug
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
