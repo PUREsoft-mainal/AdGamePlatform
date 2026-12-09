@@ -1,0 +1,27 @@
+/* games/arrow_free/arrows_ui.css */
+#arrows-box {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+    padding: 15px;
+    background: #0d1733;
+    border-radius: 12px;
+}
+
+.arrow-btn {
+    width: 250px;
+    padding: 12px;
+    background: linear-gradient(90deg, #1c2e58, #2a4480);
+    color: #ffd700;
+    border: 1px solid #ffd700;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.arrow-btn:active {
+    transform: scale(0.96);
+}
+

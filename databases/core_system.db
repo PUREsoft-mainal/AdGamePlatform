@@ -1,0 +1,21 @@
+{
+  "system_config": {
+    "user_share_percent": 0.25,
+    "owner_share_percent": 0.75,
+    "allowed_country": "EG",
+    "currency": "EGP"
+  },
+  "master_wallets": {
+    "MASTER_01": {
+      "owner_name": "الحساب الرئيسي",
+      "balance_egp": 0.00,
+      "linked_devices": ["USER_1", "USER_2", "USER_3"]
+    }
+  },
+  "owner_vault": {
+    "total_earned_egp": 0.00,
+    "payout_target": "Meeza_Card_Linked"
+  },
+  "manual_payout_requests": []
+}
+

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة الألعاب والأرباح</title>
+    <link rel="stylesheet" href="games/snake/snake_ui.css">
+    <link rel="stylesheet" href="games/color_sort/colors_ui.css">
+    <link rel="stylesheet" href="games/arrow_free/arrows_ui.css">
+
+    <style>
+        body { font-family: Tahoma, sans-serif; background: #0a1128; color: #fff; margin: 0; padding: 15px; }
+        .card { background: #132043; border: 1px solid #3a506b; border-radius: 12px; padding: 15px; margin-bottom: 15px; }
+        .wallet-box { display: flex; justify-content: space-between; align-items: center; border-color: #ffd700; }
+        .balance { font-size: 24px; color: #ffd700; font-weight: bold; }
+        .btn { background: #00b4d8; color: #000; border: none; padding: 10px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .btn-gold { background: #ffd700; }
+        .games-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .game-card { display: flex; justify-content: space-between; align-items: center; background: #1c2e58; padding: 12px; border-radius: 10px; }
+        select, input { padding: 8px; border-radius: 6px; border: none; margin-top: 5px; width: 100%; box-sizing: border-box; }
+        #game-stage { display: none; text-align: center; }
+        canvas { background: #000; border: 2px solid #00b4d8; border-radius: 8px; max-width: 100%; }
+    </style>
+</head>
+<body>
+
+    <!-- قسم المحفظة الرئيسية المجمعة -->
+    <div class="card wallet-box">
+        <div id="auth-section" style="margin-bottom:8px;">
+            <button class="btn" style="background:#fff; color:#000;" onclick="handleGmailLogin()">🔵 تسجيل الدخول بحساب Gmail</button>
+            <span id="user-gmail-label" style="font-size:12px; color:#00ff88; display:block;"></span>
+        </div>
+
+        <div>
+            <div>رصيد المحفظة المجمعة (25%)</div>
+            <div class="balance" id="user-wallet-balance">0.00 ج.م</div>
+            <small style="color:#90e0ef;">مرتبطة بـ 3 أجهزة (حساب رئيسي: MASTER_01)</small>
+        </div>
+        <button class="btn btn-gold" onclick="openWithdrawModal()">سحب الأرباح</button>
+    </div>
+
+    <!-- قسم إعدادات عرض الإعلانات -->
+    <div class="card">
+        <h3>⚙️ نظام عرض الإعلانات</h3>
+        <label>اختر طريقة العرض:</label>
+        <select id="ad-mode-select" onchange="updateAdSettings()">
+            <option value="level">عند الانتقال من مستوى لآخر (موصى به)</option>
+            <option value="auto">عرض آلي أثناء اللعب (بمؤقت زمني)</option>
+        </select>
+
+        <div id="timer-control" style="display:none; margin-top:10px;">
+            <label>الفاصل الزمني بين كل إعلان: <span id="timer-val">60</span> ثانية</label>
+            <input type="range" id="ad-interval" min="30" max="300" value="60" oninput="updateAdSettings()">
+        </div>
+    </div>
+
+    <!-- صالة الألعاب (تستدعي بياناتها من قواعد البيانات المستقلة) -->
+    <div class="card" id="hub-view">
+        <h3>🎮 اختر اللعبة للبدء</h3>
+        <div class="games-grid" id="games-list"></div>
+    </div>
+
+    <!-- شاشة اللعب التفاعلية -->
+    <div class="card" id="game-stage">
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+            <span id="current-game-title">اللعبة</span>
+            <button class="btn" style="background:#e63946; color:#fff;" onclick="closeGame()">إغلاق اللعبة</button>
+        </div>
+        <div id="game-container"></div>
+    </div>
+
+    <!-- نافذة طلب السحب اليدوي -->
+    <div class="card" id="withdraw-modal" style="display:none; border-color:#ffd700;">
+        <h3>💸 طلب سحب يدوي</h3>
+        <select id="payout-method">
+            <option value="Vodafone Cash">فودافون كاش (Vodafone Cash)</option>
+            <option value="InstaPay">إنستاباي (InstaPay)</option>
+            <option value="Orange Cash">أورنج كاش (Orange Cash)</option>
+            <option value="Etisalat Cash">اتصالات كاش (Etisalat Cash)</option>
+            <option value="WE Pay">وي باي (WE Pay)</option>
+        </select>
+        <input type="text" id="payout-account" placeholder="أدخل رقم المحفظة أو عنوان إنستاباي">
+        <input type="number" id="payout-amount" placeholder="المبلغ المراد سحبه (ج.م)">
+        <button class="btn btn-gold" style="width:100%; margin-top:10px;" onclick="submitPayout()">تأكيد طلب السحب</button>
+        <hr style="border-color:#3a506b; margin:15px 0;">
+        <h4>💬 محادثة الأدمن (إرسال بيانات الكاش واستلام إيصال التحويل)</h4>
+        <div id="user-chat-box" style="height:180px; overflow-y:auto; background:#0a1128; padding:10px; border-radius:8px; margin-bottom:8px;"></div>
+        <input type="text" id="user-chat-input" placeholder="اكتب رقم الكاش أو رسالتك للأدمن...">
+        <input type="file" id="user-chat-img" accept="image/*" style="margin-top:5px;">
+        <button class="btn" style="width:100%; margin-top:8px;" onclick="sendUserChat()">إرسال للأدمن</button>
+
+    </div>
+
+    <script type="module">
+        import { SmartAdEngine } from './features/ad_engine.js';
+        import { requestManualPayout } from './features/wallet_payout.js';
+        import { loadAllDatabasesSummary } from './features/db_aggregator.js';
+        import { startSnakeGame } from './games/snake/snake_logic.js';
+        import { startColorSortGame } from './games/color_sort/colors_logic.js';
+        import { startArrowGame } from './games/arrow_free/arrows_logic.js';
+        import { SupportChatSystem } from './features/support_chat.js';
+        import { loginWithGmail, auth, db, sendCloudMessage, listenToCloudChat } from './features/firebase_cloud.js';
+        import { doc, onSnapshot } from "https://gstatic.com";
+
+        window.currentUserUid = 'MASTER_01'; // الافتراضي قبل تسجيل الدخول
+
+        window.handleGmailLogin = async function() {
+            try {
+                const user = await loginWithGmail();
+                window.currentUserUid = user.uid;
+                document.getElementById('user-gmail-label').innerText = `مسجل بـ: ${user.email}`;
+                
+                // تحديث الرصيد لحظياً من السحابة
+                onSnapshot(doc(db, "wallets", user.uid), (snap) => {
+                    if (snap.exists()) {
+                        document.getElementById('user-wallet-balance').innerText = snap.data().balance_egp.toFixed(2) + " ج.م";
+                    }
+                });
+
+                // فتح المحادثة السحابية المباشرة مع الأدمن
+                listenToCloudChat(user.uid, (msgs) => {
+                    document.getElementById('user-chat-box').innerHTML = msgs.map(m => `
+                        <div style="margin-bottom:8px; text-align:${m.sender === 'user' ? 'right' : 'left'};">
+                            <span style="background:${m.sender === 'user' ? '#1c2e58' : '#005f73'}; padding:6px 10px; border-radius:8px; display:inline-block; max-width:85%;">
+                                <b>${m.sender === 'user' ? 'أنت' : '👑 الأدمن'}:</b> ${m.text}
+                                ${m.image ? `<br><img src="${m.image}" style="max-width:100%; border-radius:6px; margin-top:5px;">` : ''}
+                            </span>
+                        </div>
+                    `).join('');
+                });
+            } catch (e) {
+                alert("تأكد من وضع بيانات Firebase الصحيحة في ملف firebase_cloud.js");
+            }
+        };
+
+        const chatSys = new SupportChatSystem();
+
+        window.renderUserChat = function() {
+            const msgs = chatSys.getMessages('MASTER_01');
+            document.getElementById('user-chat-box').innerHTML = msgs.map(m => `
+                <div style="margin-bottom:8px; text-align:${m.sender === 'user' ? 'right' : 'left'};">
+                    <span style="background:${m.sender === 'user' ? '#1c2e58' : '#005f73'}; padding:6px 10px; border-radius:8px; display:inline-block; max-width:85%;">
+                        <b>${m.sender === 'user' ? 'أنت' : '👑 الأدمن'}:</b> ${m.text}
+                        ${m.image ? `<br><img src="${m.image}" style="max-width:100%; border-radius:6px; margin-top:5px;">` : ''}
+                        <br><small style="font-size:10px; color:#ccc;">${m.timestamp}</small>
+                    </span>
+                </div>
+            `).join('');
+        };
+
+        window.sendUserChat = async function() {
+            const txt = document.getElementById('user-chat-input').value;
+            const file = document.getElementById('user-chat-img').files[0];
+            if (!txt && !file) return;
+            await chatSys.sendMessage('MASTER_01', 'user', txt, file);
+            document.getElementById('user-chat-input').value = '';
+            document.getElementById('user-chat-img').value = '';
+            renderUserChat();
+        };
+        renderUserChat();
+
+
+        window.adEngine = new SmartAdEngine('USER_1', 'MASTER_01');
+
+        // تحديث الواجهة ببيانات قواعد البيانات المستقلة
+        window.renderHub = function() {
+            const dbs = loadAllDatabasesSummary();
+            const list = document.getElementById('games-list');
+            list.innerHTML = `
+                <div class="game-card">
+                    <div><b>${dbs.snake.icon} ${dbs.snake.name}</b><br><small>المستوى: ${dbs.snake.level} | أرباحها: ${dbs.snake.earnedEGP.toFixed(2)} ج.م</small></div>
+                    <button class="btn" onclick="launchGame('snake')">العب الآن</button>
+                </div>
+                <div class="game-card">
+                    <div><b>${dbs.colors.icon} ${dbs.colors.name}</b><br><small>المستوى: ${dbs.colors.level} | أرباحها: ${dbs.colors.earnedEGP.toFixed(2)} ج.م</small></div>
+                    <button class="btn" onclick="launchGame('colors')">العب الآن</button>
+                </div>
+                <div class="game-card">
+                    <div><b>${dbs.arrows.icon} ${dbs.arrows.name}</b><br><small>المستوى: ${dbs.arrows.level} | أرباحها: ${dbs.arrows.earnedEGP.toFixed(2)} ج.م</small></div>
+                    <button class="btn" onclick="launchGame('arrows')">العب الآن</button>
+                </div>
+            `;
+        };
+
+        window.updateAdSettings = function() {
+            const mode = document.getElementById('ad-mode-select').value;
+            const interval = document.getElementById('ad-interval').value;
+            document.getElementById('timer-control').style.display = (mode === 'auto') ? 'block' : 'none';
+            document.getElementById('timer-val').innerText = interval;
+            window.adEngine.setAdMode(mode, parseInt(interval));
+        };
+
+        window.launchGame = function(type) {
+            document.getElementById('hub-view').style.display = 'none';
+            document.getElementById('game-stage').style.display = 'block';
+            const container = document.getElementById('game-container');
+            
+            if (type === 'snake') startSnakeGame(container, window.adEngine);
+            if (type === 'colors') startColorSortGame(container, window.adEngine);
+            if (type === 'arrows') startArrowGame(container, window.adEngine);
+        };
+
+        window.closeGame = function() {
+            document.getElementById('game-stage').style.display = 'none';
+            document.getElementById('hub-view').style.display = 'block';
+            window.renderHub();
+        };
+
+        window.openWithdrawModal = () => {
+            const el = document.getElementById('withdraw-modal');
+            el.style.display = (el.style.display === 'none') ? 'block' : 'none';
+        };
+
+        window.submitPayout = () => {
+            const method = document.getElementById('payout-method').value;
+            const acc = document.getElementById('payout-account').value;
+            const amt = parseFloat(document.getElementById('payout-amount').value);
+            const res = requestManualPayout('MASTER_01', method, acc, amt);
+            alert(res.message);
+        };
+
+        renderHub();
+    </script>
+</body>
+</html>
+

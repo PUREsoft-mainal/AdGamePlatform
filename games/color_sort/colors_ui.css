@@ -1,0 +1,29 @@
+/* games/color_sort/colors_ui.css */
+#tubes-box {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 18px;
+    padding: 20px 10px;
+    background: #0d1733;
+    border-radius: 12px;
+}
+
+.color-tube {
+    width: 48px;
+    height: 165px;
+    border: 3px solid #90e0ef;
+    border-top: none;
+    border-radius: 0 0 18px 18px;
+    display: flex;
+    flex-direction: column-reverse;
+    padding: 4px;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.color-tube.selected {
+    transform: translateY(-12px);
+    border-color: #ffd700;
+    box-shadow: 0 0 12px rgba(255, 215, 0, 0.5);
+}
+
